@@ -1,5 +1,4 @@
 //https://neetcode.io/problems/string-encode-and-decode/question?list=neetcode150
-use std::fmt::Write;
 
 use crate::helpers::*;
 
@@ -12,6 +11,8 @@ fn main() {
     ];
     let test2 = encode(test);
     println!("{test2}");
+    let test3 = decode(test2);
+    println!("{test3:?}");
 }
 
 pub fn encode(strs: Vec<String>) -> String {
@@ -22,50 +23,41 @@ pub fn encode(strs: Vec<String>) -> String {
     final_string
 }
 
-enum DecodeState {
-    GetInstruction,
-    GetString(usize),
-}
-
-struct GetInstruct {
-    position_to_start: i64,
-    length: usize,
-}
 pub fn decode(s: String) -> Vec<String> {
-    let decoded_list: Vec<String> = vec![];
-    let mut position: usize = 0;
-    let mut ds = DecodeState::GetInstruction;
+    let mut s = s.chars();
+    let mut items: Vec<String> = vec![];
     loop {
-        match ds {
-            DecodeState::GetInstruction => match get_instruction(&mut ds, &mut position, &s) {
-                Some(_) => continue,
-                None => return decoded_list,
-            },
-            DecodeState::GetString(get_instruct) => do_instruct(),
+        let mut keep_going = true;
+        let how_many_chars = get_how_many_chars(&mut s);
+        match how_many_chars {
+            Ok(nr_of_chars_to_add) => items.push(add_item(nr_of_chars_to_add, &mut s)),
+            Err(e) => keep_going = false,
         }
+        if !keep_going {
+            break;
+        };
     }
+    items
 }
 
 mod helpers {
     use super::*;
-    pub fn get_instruction(
-        decode_state: &mut DecodeState,
-        position: &mut usize,
-        string_being_coded: &str,
-    ) -> Option<DecodeState> {
-        let mut new_length = "".to_string();
-        for character in string_being_coded.chars().skip(*position) {
-            if character != '#' {
-                *position += 1;
-                new_length.push(character);
+    pub fn get_how_many_chars(s: &mut Chars<'_>) -> Result<u64, String> {
+        let mut pre_parsed = "".to_string();
+        loop {
+            let next_char = s.next();
+            if next_char.is_none() {
+                return Err("all done".into());
             } else {
-                break;
+                if next_char.unwrap() == '#' {
+                    return Ok(pre_parsed.parse::<_>().unwrap());
+                }
             }
+            pre_parsed.push_str(&next_char.unwrap().to_string());
         }
-        let new_length: Option<usize> = new_length.parse().ok();
-        match new_length {
-            Some(nl) => Some(DecodeState::GetString(nl)),
-            None => None,
-        }
+    }
+
+    pub fn add_item(nr_of_chrs: u64, s: &mut Chars<'_>) -> String {
+        s.take(nr_of_chrs as usize).collect()
     }
 }
